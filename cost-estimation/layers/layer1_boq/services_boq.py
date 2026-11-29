@@ -30,12 +30,14 @@ _FIXTURES_PER_BATHROOM = {
 class ServicesBOQ:
     """Estimates electrical and plumbing services quantities from room data."""
 
-    def calculate(self, rooms: dict) -> dict:
+    def calculate(self, rooms: dict, bathroom_count: int | None = None) -> dict:
         """Return services BOQ for electrical wiring points and plumbing fixtures.
 
         Args:
             rooms: Dict mapping room type strings to counts, e.g.
                    {"living_room": 1, "bedroom": 3, "bathroom": 2}.
+            bathroom_count: Optional fallback bathroom count when ``rooms`` does
+                            not include a ``"bathroom"`` key.
 
         Returns:
             Dict with electrical_points (int), plumbing_fixtures (dict),
@@ -63,9 +65,14 @@ class ServicesBOQ:
         # Consumer unit, distribution board, and earth continuity — fixed addition
         total_electrical += 6
 
-        bathroom_count: int = int(rooms.get("bathroom", 0))
+        if "bathroom" in rooms:
+            resolved_bathrooms = int(rooms["bathroom"])
+        elif bathroom_count is not None:
+            resolved_bathrooms = int(bathroom_count)
+        else:
+            resolved_bathrooms = 0
         plumbing_fixtures: dict[str, int] = {
-            fixture: qty * bathroom_count
+            fixture: qty * resolved_bathrooms
             for fixture, qty in _FIXTURES_PER_BATHROOM.items()
         }
         # Kitchen sink is separate

@@ -45,7 +45,7 @@ const SAMPLE: BuildingSchema = {
   plot_area: 500,
   rooms: { bedroom: 3, bathroom: 2, living_room: 1, kitchen: 1 },
   bathroom_count: 2,
-  room_count: 6,
+  room_count: 5,
   base_rate_date: '2024-10-01',
   target_date: '2027-08-26',
 };

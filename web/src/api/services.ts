@@ -14,7 +14,6 @@ import type {
   ScheduleCreated,
   SchedulePayload,
   SpiResponse,
-  TimelineResponse,
   WeatherResponse,
 } from '../types';
 
@@ -103,7 +102,9 @@ export function toBuildingSchema(raw: Record<string, unknown>): BuildingSchema {
     rooms: (raw.rooms as Record<string, number>) ?? {},
     bathroom_count: Number(raw.bathroom_count ?? 0),
     room_count: Number(raw.room_count ?? 0),
-    base_rate_date: String(raw.base_rate_date ?? new Date().toISOString().slice(0, 10)),
+    // Anchor to C02's ICTAD 2024-Q4 schedule base date; C01 stamps date.today()
+    // here, which would otherwise erase 2024->target price escalation.
+    base_rate_date: '2024-10-01',
     target_date: (raw.target_date as string | undefined) ?? null,
   };
 }
@@ -114,47 +115,6 @@ export const fetchMaterials = () => get<MaterialCatalog>('c02', '/materials');
 
 export const estimate = (schema: BuildingSchema, materials: Record<string, string>) =>
   post<CostReport>('c02', '/estimate', { ...schema, materials });
-
-/* ─────────────────────────────── C03 — Timeline ────────────────────────────── */
-
-export interface TimelineRequestExtras {
-  projectId: string;
-  projectName: string;
-  plannedStartDate: string;
-  location: string;
-  buildingType?: string;
-}
-
-/** C03's /predict takes a loose dict; rate_metadata, boq_summary and
- *  feeds_downstream pass through untouched.
- *
- *  boq_summary is NOT optional, despite C03 returning 200 without it. Eleven of
- *  C03's eighteen model features are read off it — steel, concrete, brickwork,
- *  plaster, paint, roof and tile quantities. Omit it and C03 silently falls back
- *  to estimating them from floor_area x floors, which overshoots badly: steel
- *  came out 3.9x C02's real figure and the predicted programme ran 309 days
- *  against an actual 172. Sending it is what makes the timeline reflect C02's
- *  costed bill of quantities rather than a guess. */
-function timelineBody(estimateReport: CostReport, x: TimelineRequestExtras) {
-  return {
-    project_id: x.projectId,
-    project_name: x.projectName,
-    planned_start_date: x.plannedStartDate,
-    location: x.location,
-    building_type: x.buildingType ?? 'residential',
-    rate_metadata: estimateReport.rate_metadata,
-    boq_summary: estimateReport.boq_summary,
-    feeds_downstream: estimateReport.feeds_downstream,
-    total_estimated_cost: estimateReport.summary.total_lkr,
-  };
-}
-
-export const predictTimeline = (r: CostReport, x: TimelineRequestExtras) =>
-  post<TimelineResponse>('c03', '/api/timeline/predict', timelineBody(r, x));
-
-/** Returns only the C04-shaped schedule payload. */
-export const timelineSchedulePayload = (r: CostReport, x: TimelineRequestExtras) =>
-  post<SchedulePayload>('c03', '/api/timeline/performance-format', timelineBody(r, x));
 
 /* ───────────────────────────── C04 — Performance ───────────────────────────── */
 

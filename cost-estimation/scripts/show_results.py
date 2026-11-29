@@ -75,6 +75,7 @@ if not interval_models.empty:
     print(f"   It ranks last on point accuracy (MAPE {q['MAPE (%)']:.2f}%, "
           f"{q['MAPE (%)'] - best_mape['MAPE (%)']:.2f} points behind {best_mape['Model']}).")
     print("   It is deployed for capability — native intervals and exact TreeSHAP — not accuracy.")
-    print("   The coverage shortfall is an open calibration issue.")
+    print("   Note: raw quantile under-coverage above is resolved in production by split")
+    print("   Conformalized Quantile Regression in XGBoostCostModel (conformal_offsets.json).")
 print()
 print("=" * 120)

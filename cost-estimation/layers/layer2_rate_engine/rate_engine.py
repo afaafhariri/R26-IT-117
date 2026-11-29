@@ -7,7 +7,7 @@ from datetime import date
 from typing import Optional, Union
 
 from .ictad_loader import ICTADLoader
-from .price_escalation import PriceEscalationModel
+from .price_escalation import PriceEscalationModel, _parse_date
 from .material_catalog import MaterialCatalog
 
 logger = logging.getLogger(__name__)
@@ -98,12 +98,16 @@ class RateEngine:
                 unit = material_entry["unit"]
                 description = material_entry["description"]
                 selections_applied[item_key] = selected_material
+                item_esc = self._material_escalation_factor(
+                    base_date, target_date, material_entry, esc_factor
+                )
             else:
                 base_rate = float(rate_entry.get("rate_lkr", 0.0))
                 unit = rate_entry.get("unit", "")
                 description = rate_entry.get("description", "")
+                item_esc = esc_factor
 
-            adjusted_rate = base_rate * esc_factor
+            adjusted_rate = base_rate * item_esc
             line_cost = adjusted_rate * quantity
 
             trade_breakdown[item_key] = {
@@ -120,7 +124,7 @@ class RateEngine:
             direct_cost_lkr += line_cost
 
         material_alternatives = self._build_alternatives(
-            quantities, selections_applied, esc_factor
+            quantities, selections_applied, base_date, target_date, esc_factor
         )
 
         logger.info(
@@ -139,10 +143,36 @@ class RateEngine:
             "material_alternatives": material_alternatives,
         }
 
+    def _material_escalation_factor(
+        self,
+        base_date: Union[str, date],
+        target_date: Union[str, date],
+        material_entry: dict,
+        default_esc: float,
+    ) -> float:
+        """Escalate a material variant from its own rate date when newer than base_date.
+
+        Prevents double-inflating live scraped prices or 2026-reviewed catalog entries
+        as if they were 2024-Q4 ICTAD rates.
+        """
+        updated_raw = material_entry.get("last_updated")
+        if not updated_raw:
+            return default_esc
+        try:
+            rate_date = _parse_date(updated_raw)
+            bd = _parse_date(base_date)
+        except ValueError:
+            return default_esc
+        if rate_date <= bd:
+            return default_esc
+        return self._escalation.escalation_factor(rate_date, target_date)
+
     def _build_alternatives(
         self,
         quantities: dict[str, float],
         selections_applied: dict[str, str],
+        base_date: Union[str, date],
+        target_date: Union[str, date],
         esc_factor: float,
     ) -> dict[str, list[dict]]:
         """Per-part cost comparison across all material variants present in the BOQ."""
@@ -153,7 +183,10 @@ class RateEngine:
                 continue
             rows = []
             for variant in self._catalog.variants(part_key):
-                adjusted_rate = variant["rate_lkr"] * esc_factor
+                item_esc = self._material_escalation_factor(
+                    base_date, target_date, variant, esc_factor
+                )
+                adjusted_rate = variant["rate_lkr"] * item_esc
                 rows.append({
                     "material": variant["material_key"],
                     "description": variant["description"],

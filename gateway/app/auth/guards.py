@@ -30,6 +30,10 @@ async def check_origin(request: Request) -> None:
     if site is not None:
         if site == "same-origin":
             return
+        if site == "same-site":
+            origin = request.headers.get("origin")
+            if origin is not None and origin in request.app.state.settings.allowed_origins:
+                return
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Cross-site request blocked.")
 
     origin = request.headers.get("origin")

@@ -115,3 +115,7 @@ architecture/benchmark_results.csv
 .vite/
 
 paper/
+
+# ── Conference materials (slides, presenter scripts) ─────────────────────────
+*.pptx
+ICAC_2026_*
