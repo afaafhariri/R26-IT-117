@@ -205,14 +205,13 @@ export function Step3Timeline({ run, update }: Props) {
   const [startDate, setStartDate] = useState(
     new Date().toISOString().slice(0, 10),
   );
-  const [timeline, setTimeline] = useState<C03DisplayTimeline | undefined>();
+  const [timeline, setTimeline] = useState<C03DisplayTimeline | undefined>(run.step3?.timeline);
   const plannedTotalFloors = initialFloors;
-  const [timelineRequiredFloors, setTimelineRequiredFloors] = useState(
-    Math.min(initialFloors, 1),
-  );
-  const [scopeDescription, setScopeDescription] = useState(DEFAULT_SCOPE_DESCRIPTION);
+  const [timelineRequiredFloors, setTimelineRequiredFloors] = useState(initialFloors);
+  const [scopeDescription, setScopeDescription] = useState(FULL_SCOPE_DESCRIPTION);
   const [filter, setFilter] = useState<Filter>('all');
   const resultsRef = useRef<HTMLDivElement>(null);
+  const shouldScrollRef = useRef(false);
 
 
   const scopeType = scopeTypeFor(plannedTotalFloors, timelineRequiredFloors);
@@ -222,6 +221,7 @@ export function Step3Timeline({ run, update }: Props) {
     mutationFn: ({ inputs }: PredictionArgs) => predictTimelineWithScope(run, inputs),
     onMutate: () => { setTimeline(undefined); update({ step3: undefined, step4: undefined }); },
     onSuccess: (result) => {
+      shouldScrollRef.current = true;
       setTimeline(result);
       if (result.performance_monitoring_payload) {
         update({ step3: { timeline: result, schedulePayload: result.performance_monitoring_payload } });
@@ -230,7 +230,10 @@ export function Step3Timeline({ run, update }: Props) {
   });
 
   useEffect(() => {
-    if (timeline) resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (timeline && shouldScrollRef.current) {
+      shouldScrollRef.current = false;
+      resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }, [timeline]);
 
   const phases = useMemo(

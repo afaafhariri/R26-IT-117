@@ -36,6 +36,8 @@ class SHAPExplainer:
 
     def __init__(self, top_n: int = 5) -> None:
         self._top_n = top_n
+        self._cached_model = None
+        self._cached_explainer = None
 
     def explain(self, model, X: pd.DataFrame, price_factor: float = 1.0) -> list[dict]:
         """Return the top-N cost drivers with SHAP impact values in LKR.
@@ -66,7 +68,10 @@ class SHAPExplainer:
             return []
 
         try:
-            explainer = shap.TreeExplainer(xgb_model)
+            if self._cached_model is not xgb_model or self._cached_explainer is None:
+                self._cached_explainer = shap.TreeExplainer(xgb_model)
+                self._cached_model = xgb_model
+            explainer = self._cached_explainer
             shap_values = explainer.shap_values(X)
 
             # shap_values shape: (n_samples, n_features) — we have 1 sample

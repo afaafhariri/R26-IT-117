@@ -7,7 +7,7 @@ Every proxied request needs a signed-in session.
 """
 
 import asyncio
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 import httpx
 from fastapi import Depends, FastAPI
@@ -49,6 +49,8 @@ def create_app(
                 yield
             finally:
                 cleanup.cancel()
+                with suppress(asyncio.CancelledError):
+                    await cleanup
                 await engine.dispose()
 
     app = FastAPI(title="BuildWise Gateway", version="0.2.0", lifespan=lifespan)

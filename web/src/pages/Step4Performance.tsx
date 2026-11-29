@@ -795,8 +795,9 @@ export function Step4Performance({ run, update }: Props) {
               </span>
             </div>
             <p className="faint" style={{ margin: '0.5rem 0' }}>
-              Click the map or drag the pin to set the exact site. It saves automatically and is what
-              the weather reading, and so the delay model, uses.
+              Click the map or drag the pin to set the exact site. It saves automatically and sets
+              where the live weather reading is fetched (district and province come from the planned
+              schedule).
             </p>
             <div className="row" style={{ marginBottom: '0.5rem' }}>
               <input

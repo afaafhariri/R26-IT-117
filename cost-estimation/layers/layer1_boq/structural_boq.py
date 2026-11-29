@@ -24,8 +24,9 @@ class StructuralBOQ:
         column_count: int = int(building_schema.get("column_count", 0))
         wall_height: float = float(building_schema.get("wall_height", floor_height))
         openings_sqm: float = float(building_schema.get("openings_sqm", 0.0))
-        internal_wall_length: float = float(
-            building_schema.get("internal_wall_length", footprint_sqm / floor_height)
+        raw_internal = building_schema.get("internal_wall_length")
+        internal_wall_length: float = (
+            footprint_sqm / floor_height if raw_internal is None else float(raw_internal)
         )
 
         # Derive column count from perimeter if not explicitly provided

@@ -38,7 +38,9 @@ class BOQEngine:
 
         structural = self._structural.calculate(building_schema)
         finishing = self._finishing.calculate(building_schema, finish_grade)
-        services = self._services.calculate(rooms)
+        services = self._services.calculate(
+            rooms, bathroom_count=building_schema.get("bathroom_count")
+        )
 
         # Aggregate steel estimate: ~110 kg/m3 concrete (indicative)
         total_concrete_m3 = (

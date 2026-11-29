@@ -166,8 +166,14 @@ class ReportBuilder:
                 # `floors` is one of only ten delay-model features. Dropping it
                 # here left every downstream project recorded as single-storey.
                 "floors": (schema or {}).get("floors") or 1,
-                "bathroom_count": boq_summary.get("bathroom_count",
-                    services.get("total_plumbing_fixtures", 0) // 4),
+                "bathroom_count": (
+                    schema["bathroom_count"]
+                    if schema and schema.get("bathroom_count") is not None
+                    else boq_summary.get(
+                        "bathroom_count",
+                        services.get("total_plumbing_fixtures", 0) // 4,
+                    )
+                ),
             },
         }
 

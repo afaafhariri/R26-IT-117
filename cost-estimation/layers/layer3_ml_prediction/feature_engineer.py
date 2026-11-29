@@ -13,7 +13,7 @@ import pandas as pd
 logger = logging.getLogger(__name__)
 
 _TERRAIN_MAP = {"flat": 0, "sloped": 1, "hilly": 2, "rocky": 3}
-_ROAD_ACCESS_MAP = {"paved": 0, "gravel": 1, "track": 2, "none": 3}
+_ROAD_ACCESS_MAP = {"paved": 0, "gravel": 1, "track": 2, "unpaved": 2, "none": 3}
 _ROOF_TYPE_MAP = {"flat": 0, "gable": 1, "hip": 2, "mansard": 3}
 _FINISH_GRADE_MAP = {"economy": 0, "mid": 1, "luxury": 2}
 

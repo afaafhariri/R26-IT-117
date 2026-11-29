@@ -487,11 +487,14 @@ export function Review({ run }: { run: RunState }) {
         done={!!tl}
         emptyHint="No timeline predicted yet."
       >
-        {tl && (
+        {tl && (() => {
+          const showConfidence =
+            Number.isFinite(tl.confidence_score) && tl.confidence_score !== 0.88;
+          return (
           <div className="stack">
-            <div className="grid cols-3">
+            <div className={`grid ${showConfidence ? 'cols-3' : 'cols-2'}`}>
               <Stat label="Total" value={`${num(tl.total_project_duration_weeks)} weeks`} />
-              <Stat label="Confidence" value={pct(tl.confidence_score)} />
+              {showConfidence && <Stat label="Confidence" value={pct(tl.confidence_score)} />}
               <Stat label="Milestones" value={tl.milestones.length} />
             </div>
             <ReviewGantt tl={tl} />
@@ -526,7 +529,8 @@ export function Review({ run }: { run: RunState }) {
               ))}
             </div>
           </div>
-        )}
+          );
+        })()}
       </Section>
 
       <Section

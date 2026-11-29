@@ -81,21 +81,35 @@ class MaterialCatalog:
         # dataset does not depend on the day it is generated.
         self._use_overlay = use_overlay
         self._cache: Optional[dict[tuple[str, str], dict]] = None
+        self._cache_key: Optional[tuple[date, Optional[int]]] = None
+
+    def _current_cache_key(self) -> tuple[date, Optional[int]]:
+        """Invalidate the cache when the day rolls over or the overlay file changes."""
+        overlay_mtime: Optional[int] = None
+        if self._use_overlay and self._overlay_csv.exists():
+            try:
+                overlay_mtime = self._overlay_csv.stat().st_mtime_ns
+            except OSError:
+                overlay_mtime = None
+        return (date.today(), overlay_mtime)
 
     def load(self) -> dict[tuple[str, str], dict]:
         """Load seed catalog + fresh overlay rows, keyed by (part_key, material_key)."""
-        if self._cache is not None:
+        key = self._current_cache_key()
+        if self._cache is not None and self._cache_key == key:
             return self._cache
 
         entries = self._load_seed()
         if self._use_overlay:
             self._apply_overlay(entries)
         self._cache = entries
+        self._cache_key = key
         return entries
 
     def reload(self) -> None:
         """Drop the cache so the next access re-reads both CSVs."""
         self._cache = None
+        self._cache_key = None
 
     def parts(self) -> list[str]:
         """All part keys that have material variants."""

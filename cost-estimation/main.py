@@ -14,6 +14,7 @@ Endpoints:
   POST /retrain                Trigger model retraining (admin-only)
 """
 
+import hmac
 import logging
 import os
 from datetime import date
@@ -21,7 +22,7 @@ from typing import Any, Optional
 
 from fastapi import FastAPI, Depends, Header, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from layers.layer1_boq.boq_engine import BOQEngine
 from layers.layer2_rate_engine.rate_engine import RateEngine
@@ -85,6 +86,8 @@ _report_builder = ReportBuilder()
 # ---------------------------------------------------------------------------
 
 class RoomCounts(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
     living_room: int = Field(default=1, ge=0)
     master_bedroom: int = Field(default=1, ge=0)
     bedroom: int = Field(default=2, ge=0)
@@ -93,6 +96,14 @@ class RoomCounts(BaseModel):
     dining_room: int = Field(default=1, ge=0)
     study: int = Field(default=0, ge=0)
     garage: int = Field(default=0, ge=0)
+
+    @model_validator(mode="after")
+    def validate_extra_rooms(self) -> "RoomCounts":
+        if self.model_extra:
+            for key, val in list(self.model_extra.items()):
+                if not isinstance(val, int) or isinstance(val, bool) or val < 0:
+                    raise ValueError(f"Room count for '{key}' must be a non-negative integer")
+        return self
 
 
 class BuildingSchema(BaseModel):
@@ -109,7 +120,9 @@ class BuildingSchema(BaseModel):
     # Structural
     column_count: int = Field(default=0, ge=0, description="0 = auto-derived from perimeter")
     openings_sqm: float = Field(default=0.0, ge=0, description="Total door + window area in m²")
-    internal_wall_length: float = Field(default=0.0, ge=0)
+    internal_wall_length: Optional[float] = Field(
+        default=None, ge=0, description="None = auto-derived from footprint/floor_height"
+    )
 
     # Finishing
     finish_grade: str = Field(default="mid", description="economy | mid | luxury")
@@ -196,7 +209,7 @@ class RetrainResponse(BaseModel):
 def require_admin(x_admin_key: str = Header(default="")):
     """Validate the X-Admin-Key header for protected endpoints."""
     admin_key = os.getenv("ADMIN_API_KEY", "")
-    if not admin_key or x_admin_key != admin_key:
+    if not admin_key or not hmac.compare_digest(x_admin_key, admin_key):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Invalid or missing X-Admin-Key header.",

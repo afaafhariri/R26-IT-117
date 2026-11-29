@@ -295,9 +295,9 @@ export function Step2Cost({ run, update }: Props) {
           </div>
           <div className="btn-row">
             <span className="chip">
-              Price factor:{' '}
+              Escalation:{' '}
               <b className="terra">
-                {num(rm.escalation_factor, 3)}× escalation{coastal ? ' & coastal adj.' : ''}
+                {num(rm.escalation_factor, 3)}×{coastal ? ' · coastal adj.' : ''}
               </b>
             </span>
             {runEstimate.isPending && (
@@ -385,7 +385,7 @@ export function Step2Cost({ run, update }: Props) {
         <div>
           <section className="cs-panel">
             <div className="between" style={{ alignItems: 'flex-start' }}>
-              <span className="eyebrow dim">Calibrated contract estimate</span>
+              <span className="eyebrow dim">BOQ contract estimate</span>
               <div style={{ textAlign: 'right' }}>
                 {calibrated ? (
                   <span className="chip nominal">Finite-sample calibrated</span>
@@ -629,7 +629,7 @@ export function Step2Cost({ run, update }: Props) {
         </div>
 
         <div className="cs-final">
-          <span>Final calibrated contract total{run.projectName ? ` (${run.projectName})` : ''}:</span>
+          <span>Final BOQ contract total{run.projectName ? ` (${run.projectName})` : ''}:</span>
           <strong>{lkr(s.total_lkr)}</strong>
         </div>
         <footer>

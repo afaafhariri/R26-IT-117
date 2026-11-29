@@ -192,3 +192,65 @@ def test_service_timeout_is_504(client, services):
     r = client.post("/api/c01/api/select-plan", json={})
     assert r.status_code == 504
     assert r.json() == {"detail": "C01 did not respond in time."}
+
+
+def test_strips_admin_key_header(client, services):
+    client.post(
+        "/api/c02/estimate",
+        json={"floors": 1},
+        headers={"x-admin-key": "top-secret"},
+    )
+    assert "x-admin-key" not in services.requests[0].headers
+
+
+def test_blocks_c02_retrain_endpoint(client, services):
+    r = client.post("/api/c02/retrain", json={})
+    assert r.status_code == 403
+    assert r.json() == {"detail": "This endpoint is not available through the gateway."}
+    assert services.requests == []
+
+
+def test_csrf_allows_same_site_with_allowed_origin(client, services):
+    r = client.post(
+        "/api/c02/estimate",
+        json={"floors": 1},
+        headers={
+            "sec-fetch-site": "same-site",
+            "origin": "http://localhost:5173",
+        },
+    )
+    assert r.status_code == 200
+    assert len(services.requests) == 1
+
+
+def test_csrf_rejects_same_site_without_allowed_origin(client, services):
+    r_missing = client.post(
+        "/api/c02/estimate",
+        json={"floors": 1},
+        headers={"sec-fetch-site": "same-site"},
+    )
+    assert r_missing.status_code == 403
+
+    r_unlisted = client.post(
+        "/api/c02/estimate",
+        json={"floors": 1},
+        headers={
+            "sec-fetch-site": "same-site",
+            "origin": "http://evil.localhost:9999",
+        },
+    )
+    assert r_unlisted.status_code == 403
+    assert services.requests == []
+
+
+def test_csrf_rejects_cross_site(client, services):
+    r = client.post(
+        "/api/c02/estimate",
+        json={"floors": 1},
+        headers={
+            "sec-fetch-site": "cross-site",
+            "origin": "http://localhost:5173",
+        },
+    )
+    assert r.status_code == 403
+    assert services.requests == []

@@ -34,15 +34,22 @@ _HOP_BY_HOP = frozenset(
 )
 
 # Never forwarded upstream. Cookies belong to the gateway (the session cookie
-# must not leak to the services), httpx sets Host from the target URL, and the
-# forwarding headers are rewritten from what the gateway itself saw.
+# must not leak to the services), httpx sets Host from the target URL, admin
+# keys are internal-only, and the forwarding headers are rewritten from what
+# the gateway itself saw.
 _DROP_REQUEST = _HOP_BY_HOP | {
     b"host",
     b"cookie",
+    b"x-admin-key",
     b"forwarded",
     b"x-forwarded-for",
     b"x-forwarded-host",
     b"x-forwarded-proto",
+}
+
+# Internal admin/maintenance endpoints that must never be exposed via the public gateway.
+_BLOCKED_PATHS: dict[str, frozenset[str]] = {
+    "c02": frozenset({"/retrain"}),
 }
 
 
@@ -83,6 +90,10 @@ async def proxy(request: Request, service: str, path: str = ""):
 
     if any(segment in (".", "..") for segment in path.split("/")):
         return _error(400, "Path must not contain '.' or '..' segments.")
+
+    normalized = "/" + path.strip("/")
+    if normalized in _BLOCKED_PATHS.get(service, ()):
+        return _error(403, "This endpoint is not available through the gateway.")
 
     # Forward the raw (still percent-encoded) path so an encoded character like
     # %2F reaches the service exactly as the client sent it.

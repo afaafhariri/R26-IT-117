@@ -208,6 +208,11 @@ async def verify_email(
             "This link is invalid or has expired. Log in to get a new one.",
         )
     user = await db.get(User, token.user_id)
+    if user is None:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "This link is invalid or has expired. Log in to get a new one.",
+        )
     if not await run_in_threadpool(verify_password, user.password_hash, body.password):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Incorrect password.")
     if await consume_email_token(db, body.token, VERIFY_EMAIL) is None:
@@ -331,6 +336,11 @@ async def reset_password(
             "This link is invalid or has expired. Ask for a new one.",
         )
     user = await db.get(User, user_id)
+    if user is None:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "This link is invalid or has expired. Ask for a new one.",
+        )
     user.password_hash = await run_in_threadpool(hash_password, body.password)
     if user.email_verified_at is None:
         # Opening the link proves they own the inbox.

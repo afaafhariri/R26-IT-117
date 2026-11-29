@@ -61,8 +61,9 @@ class FinishingBOQ:
         wall_height: float = float(building_schema.get("wall_height", 3.0))
         floor_height: float = float(building_schema.get("floor_height", 3.0))
         # Same default as StructuralBOQ, so plastered partitions match the blockwork.
-        internal_wall_length: float = float(
-            building_schema.get("internal_wall_length", footprint_sqm / floor_height)
+        raw_internal = building_schema.get("internal_wall_length")
+        internal_wall_length: float = (
+            footprint_sqm / floor_height if raw_internal is None else float(raw_internal)
         )
         room_count: int = int(building_schema.get("room_count", 4))
         bathroom_count: int = int(building_schema.get("bathroom_count", 2))

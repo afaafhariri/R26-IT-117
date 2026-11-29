@@ -382,10 +382,12 @@ supporting exact TreeSHAP attribution. It costs
 point model and buys per-estimate uncertainty bounds and cost-driver explanations, neither of
 which the deterministic pipeline can produce. Selection here rests on capability, not accuracy.
 
-**Open calibration issue.** The 90% nominal interval achieves {quant['Prediction Interval']}
-empirical coverage on the held-out set. The quantile models are over-fitting the conditional
-quantiles of a near-deterministic function; the interval is too tight out of sample. This is
-unresolved.
+**Raw quantile under-coverage (resolved in production by CQR).** The uncalibrated 90%
+quantile interval achieves {quant['Prediction Interval']} empirical coverage on the held-out
+set because raw quantile trees over-fit the conditional quantiles of a near-deterministic
+function. The deployed `XGBoostCostModel` addresses this via split Conformalized Quantile
+Regression (Romano, Patterson & Candes, 2019), holding out 35% of training data to compute
+finite-sample conformal offsets in log space (`models/conformal_offsets.json`).
 
 Metrics exported to `figures/metrics.csv`.
 """

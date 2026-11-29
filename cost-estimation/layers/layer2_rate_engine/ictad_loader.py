@@ -99,7 +99,7 @@ class ICTADLoader:
         db_url = os.getenv("DATABASE_URL")
         if db_url:
             self._cache = self._load_from_db(db_url)
-        else:
+        if not self._cache:
             self._cache = self._load_from_csv()
 
         if not self._cache:
