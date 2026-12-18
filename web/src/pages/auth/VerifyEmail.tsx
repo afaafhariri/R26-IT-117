@@ -20,7 +20,7 @@ export function VerifyEmail() {
     mutationFn: () => verifyEmail(token ?? '', password, rememberMe),
     onSuccess: (user) => {
       signedIn(user);
-      navigate('/step/1', { replace: true });
+      navigate('/projects', { replace: true });
     },
   });
 

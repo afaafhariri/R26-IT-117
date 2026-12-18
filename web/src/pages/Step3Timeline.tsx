@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { post } from '../api/client';
+import { projectStepPath } from '../api/projects';
 import { ErrorBox, dateStr, num, titleCase } from '../components/ui';
 import { adaptC03Response, buildC03Request } from '../api/timelineAdapter';
 import type { C03DisplayTimeline, TimelinePredictionInputs } from '../api/timelineAdapter';
@@ -244,7 +245,7 @@ export function Step3Timeline({ run, update }: Props) {
   if (!estimateReport) {
     return (
       <div className="alert warn">
-        No cost estimate yet. <Link to="/step/2">Go back to step 2</Link>.
+        No cost estimate yet. <Link to={projectStepPath(run.runId, 2)}>Go back to step 2</Link>.
       </div>
     );
   }
@@ -778,13 +779,13 @@ export function Step3Timeline({ run, update }: Props) {
 
             </div>
             <div className="btn-row">
-              <button className="ghost" onClick={() => nav('/step/2')}>
+              <button className="ghost" onClick={() => nav(projectStepPath(run.runId, 2))}>
                 ← Cost
               </button>
               <button disabled={predict.isPending || Boolean(scopeError) || !inputsValid} onClick={runPrediction}>
                 Recalculate programme
               </button>
-              <button disabled={!timeline.performance_monitoring_payload || predict.isPending} onClick={() => nav('/step/4')}>Move to Performance</button>
+              <button disabled={!timeline.performance_monitoring_payload || predict.isPending} onClick={() => nav(projectStepPath(run.runId, 4))}>Move to Performance</button>
 
             </div>
           </div>

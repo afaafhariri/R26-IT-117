@@ -1,20 +1,15 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, type ReactNode } from 'react';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { logout } from './api/auth';
 import { SIGNED_OUT_EVENT } from './api/client';
-import { ConfirmDialog } from './components/ConfirmDialog';
 import { RequireAuth } from './components/RequireAuth';
-import { Stepper } from './components/Stepper';
-import { releaseRun, useRun } from './state/runStore';
+import { clearLegacyRunStorage } from './state/runStore';
 import { ME_KEY, useSession } from './state/session';
-import { Step1Design } from './pages/Step1Design';
-import { Step2Cost } from './pages/Step2Cost';
-import { Step3Timeline } from './pages/Step3Timeline';
-import { Step4Performance } from './pages/Step4Performance';
-import { Review } from './pages/Review';
 import { Landing } from './pages/Landing';
 import { Overview } from './pages/Overview';
+import { Projects } from './pages/Projects';
+import { ProjectWorkspace } from './pages/ProjectWorkspace';
 import { Login } from './pages/auth/Login';
 import { Signup } from './pages/auth/Signup';
 import { VerifyEmail } from './pages/auth/VerifyEmail';
@@ -24,15 +19,9 @@ import { ResetPassword } from './pages/auth/ResetPassword';
 const AUTH_PAGES = ['/login', '/signup', '/verify-email', '/forgot-password', '/reset-password'];
 
 export default function App() {
-  const { run, update, reset } = useRun();
   const { user } = useSession();
   const queryClient = useQueryClient();
-  const nav = useNavigate();
   const { pathname } = useLocation();
-
-  // The stepper and the run controls only make sense inside the wizard, not
-  // on the landing page (the marketing front door) or the account pages.
-  const inWizard = !!user && (pathname.startsWith('/step/') || pathname === '/review');
 
   // A service call came back 401: the session timed out or was ended
   // elsewhere. Forgetting the user makes RequireAuth send them to log in.
@@ -48,25 +37,17 @@ export default function App() {
     // A full page load, not a client-side navigation, so nothing of theirs
     // survives in memory either (React Query's cache holds their project data).
     onSettled: () => {
-      releaseRun();
+      clearLegacyRunStorage();
       window.location.replace('/');
     },
   });
 
-  // Asked in our own dialog rather than window.confirm(); confirming does
-  // exactly what it always did.
-  const [confirmingReset, setConfirmingReset] = useState(false);
-  const cancelReset = useCallback(() => setConfirmingReset(false), []);
-  const startOver = () => {
-    setConfirmingReset(false);
-    reset();
-    nav('/step/1');
-  };
-
   const guarded = (page: ReactNode) => <RequireAuth>{page}</RequireAuth>;
-  // Full-bleed marketing pages share the section nav; on the overview its
-  // anchors point back at the landing page's sections.
+  // Full-bleed pages manage their own layout gutters (landing, pipeline overview,
+  // and the project workspace whose bar + stepper span edge-to-edge).
   const publicPage = pathname === '/' || pathname === '/pipeline';
+  const inProject = pathname.startsWith('/projects/') && pathname !== '/projects/';
+  const fullBleed = publicPage || inProject;
   const anchorBase = pathname === '/' ? '' : '/';
 
   return (
@@ -92,12 +73,13 @@ export default function App() {
         )}
         <div className="topbar-spacer" />
         <div className="topbar-meta">
-          {inWizard && (
-            <>
-              <button className="ghost sm" onClick={() => setConfirmingReset(true)}>
-                Start over
-              </button>
-            </>
+          {user && !inProject && (
+            <Link
+              to="/projects"
+              className={`btn sm-link${pathname === '/projects' ? ' primary' : ''}`}
+            >
+              Projects
+            </Link>
           )}
           {user ? (
             <div className="account">
@@ -125,37 +107,19 @@ export default function App() {
         </div>
       </header>
 
-      {inWizard && <Stepper run={run} />}
-
-      {confirmingReset && (
-        <ConfirmDialog
-          title="Clear this run and start over?"
-          confirmLabel="Clear run & start over"
-          cancelLabel="Keep my run"
-          onConfirm={startOver}
-          onCancel={cancelReset}
-        >
-          <p>
-            All saved step output will be lost: the design, the cost estimate, the timeline and any
-            recorded site progress in this browser.
-          </p>
-        </ConfirmDialog>
-      )}
-
-      <main className={publicPage ? 'container bleed' : 'container'}>
+      <main className={fullBleed ? 'container bleed' : 'container'}>
         <Routes>
-          <Route path="/" element={<Landing run={run} />} />
-          <Route path="/pipeline" element={<Overview run={run} />} />
+          <Route path="/" element={<Landing />} />
+          <Route path="/pipeline" element={<Overview />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/step/1" element={guarded(<Step1Design run={run} update={update} />)} />
-          <Route path="/step/2" element={guarded(<Step2Cost run={run} update={update} />)} />
-          <Route path="/step/3" element={guarded(<Step3Timeline run={run} update={update} />)} />
-          <Route path="/step/4" element={guarded(<Step4Performance run={run} update={update} />)} />
-          <Route path="/review" element={guarded(<Review run={run} />)} />
+          <Route path="/projects" element={guarded(<Projects />)} />
+          <Route path="/projects/:projectId/*" element={guarded(<ProjectWorkspace />)} />
+          <Route path="/step/*" element={<Navigate to="/projects" replace />} />
+          <Route path="/review" element={<Navigate to="/projects" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

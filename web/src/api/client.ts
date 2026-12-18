@@ -20,6 +20,7 @@ export class ApiError extends Error {
  *  production the gateway serves the same paths. */
 export const BASE = {
   auth: '/api/auth',
+  projects: '/api/projects',
   c01: '/api/c01',
   c02: '/api/c02',
   c03: '/api/c03',
@@ -110,3 +111,6 @@ export const post = <T,>(s: keyof typeof BASE, p: string, payload: unknown) =>
 
 export const patch = <T,>(s: keyof typeof BASE, p: string, payload: unknown) =>
   request<T>(s, p, { method: 'PATCH', body: JSON.stringify(payload) });
+
+export const del = <T = null,>(s: keyof typeof BASE, p: string) =>
+  request<T>(s, p, { method: 'DELETE' });

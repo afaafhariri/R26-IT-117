@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
-import { furthestStep } from '../state/runStore';
-import type { RunState } from '../types';
+import { projectStepPath } from '../api/projects';
+import { useProjects } from '../state/projects';
+import { useSession } from '../state/session';
 
 /* The Stitch "Architecture & Pipeline Overview" screen, minus its internals:
  * the design also showed a JSON data contract, service ports and a service
@@ -24,7 +25,7 @@ const MATRIX = [
       'Renders, 2D blueprint and 3D views produced for the chosen plan',
     ],
     note: 'Starts every plan',
-    step: '/step/1',
+    stepNumber: 1,
   },
   {
     n: '02',
@@ -39,7 +40,7 @@ const MATRIX = [
       'Site-risk contingency and mark-ups, with SHAP cost drivers',
     ],
     note: '90% band: 90.0% empirical coverage',
-    step: '/step/2',
+    stepNumber: 2,
   },
   {
     n: '03',
@@ -54,7 +55,7 @@ const MATRIX = [
       'Planned baseline prepared for site monitoring',
     ],
     note: 'Phase model: 5.48% MAPE',
-    step: '/step/3',
+    stepNumber: 3,
   },
   {
     n: '04',
@@ -69,7 +70,7 @@ const MATRIX = [
       'Gemini drafts corrective actions grounded in those cases',
     ],
     note: 'Live district weather in the model',
-    step: '/step/4',
+    stepNumber: 4,
   },
 ];
 
@@ -95,13 +96,17 @@ const METRICS = [
   ['C04 case library', '192', 'Historical Sri Lankan delay cases'],
 ];
 
-export function Overview({ run }: { run: RunState }) {
-  const reached = furthestStep(run);
+export function Overview() {
+  const { user } = useSession();
+  const projectsQuery = useProjects(Boolean(user));
+  const latest = projectsQuery.data?.[0];
+  const reached = latest?.furthest_step ?? 1;
+  const stageHref = (step: number) => (latest ? projectStepPath(latest.id, step) : '/projects');
   const launch = [
-    { code: 'C01 · Stage 1', title: 'Upload cadastral plan', blurb: 'Read the survey plan and find the buildable zone, then generate plan options.', to: '/step/1', icon: 'doc' },
-    { code: 'C02 · Quantile', title: 'Cost calibration', blurb: 'Price the bill of quantities and see the 50% and 90% cost bands.', to: '/step/2', icon: 'grid' },
-    { code: 'C03 · CPM', title: 'Timeline & Gantt', blurb: 'Predict phase durations and the critical path from the costed design.', to: '/step/3', icon: 'path' },
-    { code: 'C04 · SPI', title: 'Site delay monitor', blurb: 'Record progress, score SPI and get delay predictions with actions.', to: '/step/4', icon: 'gauge' },
+    { code: 'C01 · Stage 1', title: 'Upload cadastral plan', blurb: 'Read the survey plan and find the buildable zone, then generate plan options.', to: stageHref(1), icon: 'doc' },
+    { code: 'C02 · Quantile', title: 'Cost calibration', blurb: 'Price the bill of quantities and see the 50% and 90% cost bands.', to: stageHref(2), icon: 'grid' },
+    { code: 'C03 · CPM', title: 'Timeline & Gantt', blurb: 'Predict phase durations and the critical path from the costed design.', to: stageHref(3), icon: 'path' },
+    { code: 'C04 · SPI', title: 'Site delay monitor', blurb: 'Record progress, score SPI and get delay predictions with actions.', to: stageHref(4), icon: 'gauge' },
   ];
 
   return (
@@ -209,7 +214,7 @@ export function Overview({ run }: { run: RunState }) {
                 </ol>
                 <div className="between ov-foot">
                   <span className="faint">{m.note}</span>
-                  <Link to={m.step} className="auth-link">
+                  <Link to={stageHref(m.stepNumber)} className="auth-link">
                     Open stage →
                   </Link>
                 </div>
