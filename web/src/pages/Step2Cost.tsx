@@ -529,9 +529,6 @@ export function Step2Cost({ run, update }: Props) {
             <span>
               Per m²: <b>{lkr(s.cost_per_sqm_lkr)}</b>
             </span>
-            <span>
-              Labour: <b>{fd.total_labour_days.toLocaleString('en-LK')} days</b>
-            </span>
           </div>
         </section>
       </div>
