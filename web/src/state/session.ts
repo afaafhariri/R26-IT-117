@@ -3,7 +3,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchMe, type User } from '../api/auth';
-import { claimRun } from './runStore';
+import { clearLegacyRunStorage } from './runStore';
 
 export const ME_KEY = ['me'] as const;
 
@@ -16,9 +16,12 @@ export function useSession() {
 export function useSignedIn() {
   const queryClient = useQueryClient();
   return (user: User) => {
-    // A different account in the same tab: drop everything cached for the
-    // previous one, not just the saved run.
-    if (claimRun(user.id)) queryClient.clear();
+    // Drop any cached data from a previous account before recording the new user.
+    const previous = queryClient.getQueryData<User | null>(ME_KEY);
+    if (!previous || previous.id !== user.id) {
+      queryClient.clear();
+    }
+    clearLegacyRunStorage();
     queryClient.setQueryData(ME_KEY, user);
   };
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { BuildingSchema, C01BuildableZone, C01CadastralData, C01FloorPlanAlternative, C01FullDesignPackage, RunState } from '../types';
+import { projectStepPath } from '../api/projects';
 import { toBuildingSchema } from '../api/services';
 import { UploadCadastral } from './step1/UploadCadastral';
 import { DesignRequirements } from './step1/DesignRequirements';
@@ -93,21 +94,19 @@ export function Step1Design({ run, update }: Props) {
   const finish = (
     schema: BuildingSchema,
     source: 'stub' | 'c01',
-    projectName: string,
     designPackage?: C01FullDesignPackage,
   ) => {
     update({
-      projectName,
       step1: { buildingSchema: schema, source, designPackage },
       // A changed design invalidates everything computed from it.
       step2: undefined,
       step3: undefined,
       step4: undefined,
     });
-    nav('/step/2');
+    nav(projectStepPath(run.runId, 2));
   };
 
-  const loadSample = () => finish(SAMPLE, 'stub', run.projectName || 'My House');
+  const loadSample = () => finish(SAMPLE, 'stub');
 
   const at = STAGE_AT[phase];
   const land = pkg ? { c: pkg.cadastral_data, z: pkg.buildable_zone } : cadastral && zone ? { c: cadastral, z: zone } : null;
@@ -212,7 +211,7 @@ export function Step1Design({ run, update }: Props) {
               <DesignSummary
                 pkg={pkg}
                 onContinue={() =>
-                  finish(toBuildingSchema(pkg.building_schema_json), 'c01', run.projectName || 'My House', pkg)
+                  finish(toBuildingSchema(pkg.building_schema_json), 'c01', pkg)
                 }
               />
             )}

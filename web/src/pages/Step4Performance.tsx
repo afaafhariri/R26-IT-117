@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { projectStepPath } from '../api/projects';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   fetchDashboard,
@@ -54,7 +55,11 @@ export function Step4Performance({ run, update }: Props) {
   const formRef = useRef<HTMLElement>(null);
 
   const seed = useMutation({
-    mutationFn: () => seedSchedule(payload!),
+    mutationFn: () =>
+      seedSchedule({
+        ...payload!,
+        project: { ...payload!.project, name: run.projectName || payload!.project.name },
+      }),
     onSuccess: (r) =>
       update({ step4: { c04ProjectId: r.project_id, entries: run.step4?.entries ?? [] } }),
   });
@@ -182,7 +187,7 @@ export function Step4Performance({ run, update }: Props) {
   if (!payload) {
     return (
       <div className="alert warn">
-        No schedule yet. <Link to="/step/3">Go back to step 3</Link>.
+        No schedule yet. <Link to={projectStepPath(run.runId, 3)}>Go back to step 3</Link>.
       </div>
     );
   }
@@ -259,7 +264,7 @@ export function Step4Performance({ run, update }: Props) {
             </p>
           </div>
           <div className="btn-row">
-            <button className="ghost" onClick={() => nav('/step/3')}>
+            <button className="ghost" onClick={() => nav(projectStepPath(run.runId, 3))}>
               ← Timeline
             </button>
             <button className="primary" onClick={() => seed.mutate()} disabled={seed.isPending}>
@@ -860,10 +865,10 @@ export function Step4Performance({ run, update }: Props) {
           </span>
         </div>
         <div className="btn-row">
-          <button className="ghost" onClick={() => nav('/step/3')}>
+          <button className="ghost" onClick={() => nav(projectStepPath(run.runId, 3))}>
             ← Timeline
           </button>
-          <button className="primary" onClick={() => nav('/review')}>
+          <button className="primary" onClick={() => nav(projectStepPath(run.runId, 5))}>
             Review everything →
           </button>
         </div>

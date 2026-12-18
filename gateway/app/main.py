@@ -19,6 +19,7 @@ from app.config import Settings, load_settings
 from app.db import create_engine, make_sessionmaker
 from app.email import EmailSender, make_sender
 from app.maintenance import run_cleanup_forever
+from app.projects.router import router as projects_router
 from app.proxy import router as proxy_router
 
 
@@ -60,8 +61,10 @@ def create_app(
     async def health():
         return {"status": "healthy", "component": "gateway"}
 
-    # Registered before the proxy so /api/auth/* is never mistaken for a service.
+    # Registered before the proxy so /api/auth/* and /api/projects/* are never
+    # mistaken for an upstream service.
     app.include_router(auth_router)
+    app.include_router(projects_router)
     app.include_router(
         proxy_router, dependencies=[Depends(check_origin), Depends(require_user)]
     )

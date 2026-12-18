@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { projectStepPath } from '../api/projects';
 import { Badge, Stat, dateStr, lkr, num, pct, qtyText, titleCase, toneFor, workItemLabel } from '../components/ui';
 import type { RiskFactor, RunState } from '../types';
 
@@ -546,7 +547,7 @@ export function Review({ run }: { run: RunState }) {
           {entries.length === 0 ? (
             <p className="faint">
               Baseline loaded, but no site progress recorded — so the delay model has not run.{' '}
-              <Link to="/step/4">Record progress</Link>.
+              <Link to={projectStepPath(run.runId, 4)}>Record progress</Link>.
             </p>
           ) : (
             <div className="table-wrap">
@@ -595,7 +596,7 @@ export function Review({ run }: { run: RunState }) {
 
       <div className="footer-nav">
         <button onClick={() => window.history.back()}>← Back</button>
-        <Link to="/step/1">
+        <Link to={projectStepPath(run.runId, 1)}>
           <button className="ghost">Edit design</button>
         </Link>
       </div>

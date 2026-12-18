@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
+import { projectStepPath } from '../api/projects';
+import { useProjects } from '../state/projects';
 import { useSession } from '../state/session';
-import type { RunState } from '../types';
 
 /* The wizard's front door, built from the Stitch "Landing Page" screen.
  * Everything below step 1 assumes you already know what the four components
@@ -64,10 +65,15 @@ const LEDGER = [
   ['C04 · Site', 'XGBoost delay model, FAISS, Gemini', 'Schedule Performance Index (SPI)', 'Delay risk, similar cases, actions'],
 ];
 
-export function Landing({ run }: { run: RunState }) {
+export function Landing() {
   const { user } = useSession();
-  const resumable = !!run.step1?.buildingSchema;
-  const startLabel = resumable ? 'Continue your plan' : 'Start a new plan';
+  const projectsQuery = useProjects(Boolean(user));
+  const latest = projectsQuery.data?.[0];
+  const startLabel = user
+    ? latest
+      ? 'Open your projects'
+      : 'Create your first project'
+    : 'Start a new plan';
 
   return (
     <div className="landing">
@@ -111,12 +117,12 @@ export function Landing({ run }: { run: RunState }) {
             </div>
 
             <div className="btn-row">
-              <Link to="/step/1" className="btn primary lg">
+              <Link to="/projects" className="btn primary lg">
                 {startLabel} <Arrow />
               </Link>
-              {resumable && user ? (
-                <Link to="/review" className="btn lg">
-                  View the summary
+              {latest && user ? (
+                <Link to={projectStepPath(latest.id, latest.furthest_step)} className="btn lg">
+                  Continue {latest.name}
                 </Link>
               ) : (
                 !user && (
@@ -402,12 +408,15 @@ export function Landing({ run }: { run: RunState }) {
           <div className="stack">
             {user ? (
               <>
-                <Link to="/step/1" className="btn accent lg">
+                <Link to="/projects" className="btn accent lg">
                   {startLabel} <Arrow />
                 </Link>
-                {resumable && (
-                  <Link to="/review" className="btn on-dark lg">
-                    View the summary
+                {latest && (
+                  <Link
+                    to={projectStepPath(latest.id, latest.furthest_step)}
+                    className="btn on-dark lg"
+                  >
+                    Continue {latest.name}
                   </Link>
                 )}
               </>

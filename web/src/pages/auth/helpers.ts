@@ -18,7 +18,7 @@ export function safeNext(next: string | null): string {
   if (next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\')) {
     return next;
   }
-  return '/step/1';
+  return '/projects';
 }
 
 /** The token from an emailed link. It arrives in the #fragment, which is

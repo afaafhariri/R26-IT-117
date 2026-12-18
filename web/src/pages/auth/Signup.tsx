@@ -16,7 +16,7 @@ export function Signup() {
   const submit = useMutation({ mutationFn: () => signup(email, password) });
   const resend = useMutation({ mutationFn: () => resendVerification(email) });
 
-  if (user) return <Navigate to="/step/1" replace />;
+  if (user) return <Navigate to="/projects" replace />;
 
   // Shown whether or not the address already had an account: the gateway
   // answers the same either way, and so does this page.

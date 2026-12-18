@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { projectStepPath } from '../api/projects';
 import { estimate, fetchMaterials } from '../api/services';
 import { Badge, Card, ErrorBox, Loading, lkr, num, qtyText, titleCase, workItemLabel } from '../components/ui';
 import type { CostReport, RunState, TradeLine } from '../types';
@@ -167,7 +168,7 @@ export function Step2Cost({ run, update }: Props) {
   if (!schema) {
     return (
       <div className="alert warn">
-        No design yet. <Link to="/step/1">Start at step 1</Link>.
+        No design yet. <Link to={projectStepPath(run.runId, 1)}>Start at step 1</Link>.
       </div>
     );
   }
@@ -308,7 +309,7 @@ export function Step2Cost({ run, update }: Props) {
             <button className="sm" onClick={() => downloadBoq(report, run.projectName)}>
               Export BOQ (CSV)
             </button>
-            <button className="primary sm" onClick={() => nav('/step/3')}>
+            <button className="primary sm" onClick={() => nav(projectStepPath(run.runId, 3))}>
               Handoff to C03 →
             </button>
           </div>
@@ -657,10 +658,10 @@ export function Step2Cost({ run, update }: Props) {
           </span>
         </div>
         <div className="btn-row">
-          <button className="ghost" onClick={() => nav('/step/1')}>
+          <button className="ghost" onClick={() => nav(projectStepPath(run.runId, 1))}>
             ← Design
           </button>
-          <button className="primary" onClick={() => nav('/step/3')}>
+          <button className="primary" onClick={() => nav(projectStepPath(run.runId, 3))}>
             Proceed to C03 timeline &amp; CPM →
           </button>
         </div>
